@@ -1,240 +1,527 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<!-- Global site tag (gtag.js) - Google Analytics -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=UA-156319069-1"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'UA-156319069-1');
-</script>
-<meta charset="utf-8" />
-<title>M. Amadio, Disasterologist</title>
-<meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no" />
-<script src="https://api.mapbox.com/mapbox-gl-js/v1.6.1/mapbox-gl.js"></script>
-<link href="https://api.mapbox.com/mapbox-gl-js/v1.6.1/mapbox-gl.css" rel="stylesheet" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mattia Amadio · Disasterologist</title>
+<meta name="description" content="Mattia Amadio, PhD. Climate and disaster risk specialist: maps, open tools and data standards for risk.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script src="data.js"></script>
 <style>
-body {
-    font-family: Tw Cen MT, Helvetica, Verdana;
-    margin: 0; padding: 0;
-  }
-a:link, a:visited {
-    color: #ff6600;
-    text-decoration: none;
-  }
-a:hover, a:active {
-    color: #fC766A;
-    text-decoration: none;
-  }
-section {
-    padding:  20% 5%;
-    line-height: 25px;
-    border-bottom: 1px solid #ddd;
-    opacity: 0.25;
-    color: #ffffff;
-    line-height: 150%;
-    padding-top: 5vw;
-    padding-bottom: 10vw;
-    -webkit-filter: drop-shadow(2px 2px 2px #222);
-    filter: drop-shadow(2px 2px 2px #222);
-  }
-section.active {
-    opacity: 1;
-  }
-section:last-child {
-    border-bottom: none;
-    margin-bottom: 100px;
-  }
-img {
-  -webkit-filter: drop-shadow(3px 3px 3px #222);
-  filter: drop-shadow(3px 3px 3px #222);
-  }
-@media only screen and (orientation:portrait){
-#map {
-    position: hide;
-  }
-#features {
-    width: 100%;
-    font-size: 5vw;
-    overflow-y: scroll;
-    background-color: #165c73;
-  }
+:root {
+  --bg: #0b0f14;
+  --panel: rgba(13, 18, 25, 0.86);
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #e8edf2;
+  --muted: #8b97a5;
+  --accent: #ff7a1a;
+  --edu: #009488;
+  --work: #ff7a1a;
+  --proj: #c9a2ff;
+  --tool: #7ee0a1;
+  --radius: 14px;
+  --panel-w: 480px;
 }
-@media only screen and (orientation:landscape){
-#map {
-    position: fixed;
-    top: 0; bottom: 0;
-    width: 67%;
-  }
-#features {
-    width: 33%;
-    margin-left: 67%;
-    font-size: 1.7vw;
-    overflow-y: scroll;
-    background-color: #165c73;
-  }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font: 15px/1.55 Inter, system-ui, sans-serif; }
+a { color: inherit; }
+h1, h2, h3 { font-family: "Space Grotesk", Inter, sans-serif; margin: 0; letter-spacing: -0.01em; }
+
+#map { position: fixed; inset: 0; }
+.maplibregl-ctrl-attrib { background: rgba(0,0,0,.4) !important; color: #888; }
+.maplibregl-ctrl-attrib a { color: #aaa !important; }
+
+/* ---------- panel ---------- */
+#panel {
+  position: fixed; top: 16px; left: 16px; bottom: 16px; width: var(--panel-w);
+  background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
+  display: flex; flex-direction: column; z-index: 2;
+}
+#nav { display: flex; gap: 4px; padding: 10px 12px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+#nav a { text-decoration: none; color: var(--muted); font-size: 13px; font-weight: 500;
+  padding: 6px 11px; border-radius: 999px; white-space: nowrap; transition: .2s; }
+#nav a:hover { color: var(--text); background: rgba(255,255,255,.05); }
+#nav a.on { color: #111; background: var(--accent); }
+#scroll { overflow-y: auto; flex: 1; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: #333 transparent; }
+section { padding: 28px 26px 8px; }
+section > h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 500; margin-bottom: 16px;
+  display: flex; align-items: center; gap: 10px; }
+section > h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* hero */
+.hero { display: flex; gap: 18px; align-items: center; }
+.hero img { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: var(--accent); border: 2px solid var(--accent); }
+.hero h1 { font-size: 28px; line-height: 1.1; }
+.hero .role { color: var(--accent); font-weight: 500; margin-top: 4px; }
+.tagline { font-size: 16px; color: #c9d2dc; margin: 18px 0; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 13px; font-weight: 500;
+  padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.03); transition: .2s; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); color: #111; border-color: var(--accent); }
+.btn.primary:hover { color: #111; filter: brightness(1.1); }
+.skills { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.skill { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 13px; }
+.skill b { display: block; font: 600 14px "Space Grotesk"; color: var(--text); margin-bottom: 3px; }
+.skill span { color: var(--muted); font-size: 12.5px; line-height: 1.45; display: block; }
+.stack { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+/* research projects listed under a journey entry */
+.pchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.pchip { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(201,162,255,.35); color: #d9c4ff; cursor: pointer; transition: .2s; }
+.pchip:hover, .pchip.focus { background: rgba(201,162,255,.15); border-color: var(--proj); }
+.pchip.static { cursor: default; border-style: dashed; }
+.pchip.static:hover { background: none; border-color: rgba(201,162,255,.35); }
+.pchip[data-tool]::after { content: " ↑"; color: var(--muted); }
+.jitem a.pchip { color: #d9c4ff; font-size: 12px; }
+.pchip small { color: var(--muted); margin-left: 4px; }
+
+/* cards */
+.card { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+  background: rgba(255,255,255,.02); transition: border-color .2s, background .2s; cursor: pointer; position: relative; }
+.card:hover, .card.focus { border-color: rgba(255,122,26,.55); background: rgba(255,122,26,.04); }
+.card h3 { font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.card .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.card p { margin: 8px 0 0; color: #c3ccd6; font-size: 14px; }
+.card .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; align-items: center; }
+.tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.06); color: #aab4bf; }
+.live { margin-left: auto; font-size: 12px; color: var(--muted); display: flex; gap: 10px; }
+.card .open { position: absolute; top: 14px; right: 14px; font-size: 12px; text-decoration: none; color: var(--muted); }
+.card .open:hover { color: var(--accent); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.pulse { background: var(--tool); box-shadow: 0 0 0 0 rgba(126,224,161,.7); animation: pulse 2s infinite; }
+@keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(126,224,161,0); } 100% { box-shadow: 0 0 0 0 rgba(126,224,161,0); } }
+.badge-new { font: 600 10px Inter; text-transform: uppercase; letter-spacing: .08em; color: #111; background: var(--tool); padding: 2px 6px; border-radius: 4px; }
+
+.note { color: var(--muted); font-size: 13px; }
+
+/* journey */
+.jitem { display: grid; grid-template-columns: 18px 1fr; gap: 12px; padding: 4px 0 18px; cursor: pointer; }
+.jitem .rail { position: relative; }
+.jitem .rail::before { content: ""; position: absolute; left: 8px; top: 18px; bottom: -22px; width: 1px; background: var(--line); }
+.jitem:last-child .rail::before { display: none; }
+.jitem .rail .dot { width: 12px; height: 12px; margin: 5px 0 0 2px; border: 2px solid var(--bg); box-sizing: content-box; }
+.jitem .when { font-size: 12px; color: var(--muted); }
+.jitem h3 { font-size: 15.5px; margin-top: 2px; }
+.jitem .org { font-size: 13px; color: #b8c2cc; }
+.jitem p { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); }
+.jitem.focus h3 { color: var(--accent); }
+.jitem a { color: var(--accent); font-size: 13px; }
+
+
+/* pubs */
+.pub { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pub .y { font: 700 14px "Space Grotesk"; color: var(--muted); }
+.pub a { text-decoration: none; font-size: 14px; }
+.pub a:hover { color: var(--accent); }
+.pub .v { font-size: 12px; color: var(--muted); }
+
+footer { padding: 26px; color: var(--muted); font-size: 12px; }
+
+/* timeline (over the map) */
+#timeline { position: fixed; left: calc(var(--panel-w) + 32px); right: 16px; bottom: 16px; z-index: 2;
+  background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px 8px; }
+#timeline .tl-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+#timeline .legend { display: flex; gap: 14px; }
+#timeline .legend span { display: inline-flex; align-items: center; gap: 5px; }
+#tl { position: relative; height: 66px; }
+.tl-bar { position: absolute; height: 12px; border-radius: 6px; cursor: pointer; opacity: .75; transition: .2s; }
+.tl-bar.inner { opacity: 1; filter: brightness(1.6) saturate(.8); border-radius: 3px; }
+.tl-bar:hover, .tl-bar.focus { opacity: 1; box-shadow: 0 0 0 2px rgba(255,255,255,.6); }
+.tl-axis { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; font-size: 10px; color: var(--muted); }
+.tl-axis span { position: absolute; transform: translateX(-50%); }
+/* easter egg */
+#egg { position: fixed; inset: 0; z-index: 20; background: rgba(5,8,12,.88); backdrop-filter: blur(6px);
+  display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; cursor: zoom-out; }
+#egg.on { display: flex; animation: eggin .5s ease; }
+#egg img { width: min(560px, 90vw); max-height: 78vh; object-fit: contain; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+#egg p { color: var(--muted); font-size: 13px; margin: 0; }
+@keyframes eggin { from { opacity: 0; transform: scale(.97); } }
+#ripple { color: inherit; text-decoration: none; opacity: .35; cursor: default; }
+#tl-tip { position: fixed; pointer-events: none; background: #111; border: 1px solid var(--line); padding: 6px 9px; border-radius: 8px; font-size: 12px; display: none; z-index: 5; }
+
+/* map popups */
+.maplibregl-popup-content { background: #12181f; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: 13px Inter; }
+.maplibregl-popup-tip { border-top-color: #12181f !important; border-bottom-color: #12181f !important; }
+.maplibregl-popup-content b { font-family: "Space Grotesk"; font-size: 14px; }
+.maplibregl-popup-content .k { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.maplibregl-popup-close-button { color: #888; }
+
+/* mobile: map on top, panel below */
+@media (max-width: 860px) {
+  #map { position: sticky; top: 0; height: 42vh; inset: auto; }
+  #panel { position: relative; inset: auto; width: auto; margin: -16px 0 0; border-radius: 20px 20px 0 0; height: auto; overflow: visible; }
+  #nav { position: sticky; top: 42vh; background: #0d1219; z-index: 3; }
+  #scroll { overflow: visible; }
+  #timeline { display: none; }
+  body { overflow-y: auto; }
 }
 </style>
 </head>
 <body>
-<div id='map'></div>
-<div id='features'>
-    <section id='welcome' class='active'>
-        <center><h2>Mattia Amadio, PhD</h2>
-        <h4>Disasterologist and climate risk expert</h4>
-<img src="img/pic.png" width=50% class='img'><br><a href="files/CV_2026.pdf"><b>Curriculum Vitae</b></a><br>
-<a itemprop="sameAs" content="https://orcid.org/0000-0003-0359-4230" href="https://orcid.org/0000-0003-0359-4230" target="orcid.widget" rel="me noopener noreferrer" style="vertical-align:top;"><img src="https://orcid.org/sites/default/files/images/orcid_128x128.png" width=10% style="margin:1em;" alt="ORCID iD profile"></a>
-<a href="https://www.researchgate.net/profile/Mattia_Amadio" target="_blank"><img src="img/rg.png" class='img' width=10% style="margin:1em;" alt='ResearchGate profile' /></a>
-<a href="https://www.linkedin.com/in/mattia-amadio-a750a843/" target="_blank"><img src="img/in.png" class='img' width=10% style="margin:1em;" alt='Linkedin profile' /></a>
-</center>
-        <p>My academic and work experience has been entirely focused on the modelling of impacts triggered by natural hazards and, consequently, understanding the relationships between climate change and the frequency of extreme events.<br><br>Starting on floods phenomena, my work later extended to cover all natural hazards.<br>
-My primary objective has been to develop a spatial-explicit framework for risk assessment which could be flexibly deployed for a variety of case studies involving different hazard types and exposure categories.<br>
-This led to the development of the <a href="https://gfdrr.github.io/CCDR-tools/home.html" target="_blank"><b>CCDR tools</b></a>, aimed at supporting the World Bank in operational risk screening across developing countries.<center><a href="https://gfdrr.github.io/CCDR-tools/home.html" target="_blank"><img src="https://gfdrr.github.io/CCDR-tools/_static/logo_flat.png" width=50%></a></center><br>Meanwhile, I've been the technical lead in the development of the <a href="https://riskdatalibrary.org">Risk Data Library</a>, an open-source ecosystem aimed to enhance the discoverability and usability of risk data according to FAIR principles. That includes the development of a metadata standard, a metadata editor, and a data catalogue.<br>Scroll down to see my education and work experiences.</p>
-    </section>
-    <section id='section1' class='active'><br>
-        <h3>Bachelor and Master Degree</h3>
-        <p>My bachelor degree is <b>Environmental Sciences</b>, a multi-disciplinary three-years degree held at Ca'Foscari University of Venice.<br><br>
-           After that, I got a joint-degree master (110/110) in <b>Sustainable Development</b> with a six month period spent at the Department of Geography of Universiteit Utrecht.<br><br>
-           My master thesis <i><b><a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2362900" target="_blank">Looking forward from the past</a></b></i> is related to flood damage modelling in reference to an historical flood event, and it was developed during an internship at research center <b>Fondazione Eni Enrico Mattei</b>, where I started my experience as junior researcher on EU FP7 projects related to water security.</p>
-    </section>
-    <section id='section2'><br>
-        <h3>Doctoral Degree</h3>
-        <p>From 2015 to 2018 I carried out my PhD in <b>Science and management of Climate Change</b> at the Ca' Foscari University defending a thesis titled <i><b><a href="http://dspace.unive.it/handle/10579/14965" target="_blank">Integrated framework for flood risk assessment in Italy</a></b></i>. The thesis consists of four papers published on peer-reviewed online journals.</p><p>I spent two semester abroad as visiting student:<ul><li>one semester at the <b>Integrated Catchment Assessment and Management center (iCAM)</b>, Australian National University, under the supervision of Prof. Tony Jakeman;<li>one semester at the <b>Institute for Environmental Studies (IVM)</b>, Amsterdam Vrije Univeriteit, under the supervision of Prof. Philip Ward.</ul>
-    </section>
-    <section id='section3'><br>
-        <h3>Work as Consultant</h3>
-        <p>Since 2018 I collaborate with the World Bank's Global Facility for Disaster Reduction and Recovery (<a href="https://www.gfdrr.org/en/gfdrr-labs" target="_blank"><b>GFDRR</b></a>). I am being involved in the management and development of the global hazard monitoring tool <a href="http://www.thinkhazard.org" target="_blank"><b>ThinkHazard!</b></a> and in the collection and review of risk datasets covering different natural hazards such as floods, landslides, cyclones, earthquakes and tsunamis.<center><img src="img/TH.png" width=100%></center><br>I was in charge of producing hazard and risk analytics for a number (30+) of developing countries, which led to the release of an open-source risk analysis toolkit: <a href="https://gfdrr.github.io/CCDR-tools" target="_blank"><b>CCDR-tools</b></a>.
-        </p>
-    </section>
-    <section id='section4'><br>
-        <h3>Research Experience</h3>
-        <p>From 2012 to 2020 I have been part of the <a href="https://www.cmcc.it/research-organization/research-divisions/risk-assessment-and-adaptation-strategies" target="_blank">Risk Assessment and Adaptation Strategy</a> group lead by Dr. Jaroslav Mysiak at CMCC@Ca' Foscari, Venice. Since then, I contributed to a number of projects:
-<ul><li><b><a href="https://saferplaces.co" target="_blank">SAFERPLACES</a></b> <i>(Climate-KIC)</i> - Flash-flood hazard from extreme precipitations and risk mitigation in European cities
-<li><b><a href="http://www.savemedcoasts.eu" target="_blank">SAVEMEDCOAST</a></b> <i>(ECHO)</i> - Assessment of economic costs linked to sea level rise along the Mediterranean coasts
-<li><b><a href="http://www.clara-project.eu" target="_blank">CLARA</a></b> <i>(H2020)</i> - Climate forecast enabled knowledge services
-<li><b>CHAKE OU</b> <i>(ECHO)</i> - Flood risk mapping in Paraguay
-<li><b>PNACC</b> <i>(MATTM)</i> - National Climate Change Adaptation Plan for Italy
-<li><b>COST-ADAPT</b> <i>(Climate-KIC)</i> - Adaptation Service for regional assessment of climate risks in Emilia-Romagna
-<li><b>ENHANCE</b> <i>(FP7)</i> - Spatial analysis of flood impacts in Europe
-<li><b>CASCADE</b> <i>(Climate-KIC)</i> - Freshwater assessment and management in Caribbean Windward Islands
-<li><b>DRR-MAURITIUS</a></b> <i>(Consultancy)</i> - Risk maps for the Government of Mauritius
-</ul></p><center><a href="http://www.cmcc.it" target="_blank"><img src="img/CMCCv.png" width=50%></a></center>
-    </section>
-    <section id='section5'><br>
-        <h3>Publications</h3>
+<div id="map" aria-label="Map of places, projects and tools"></div>
 
-<table cellspacing=20><tr><td></td><td>
-<a href="https://nhess.copernicus.org/preprints/nhess-2020-414" target="_blank">Cost-benefit analysis of coastal flood defence measures in the North Adriatic Sea</a> <i>(2021)</i></td></tr>
-<tr><td><span class="__dimensions_badge_embed__" data-doi="10.5194/nhess-19-661-2019" data-style="large_rectangle" style="text-align:right" data-legend="hover-bottom"><script async src="https://badge.dimensions.ai/badge.js" charset="utf-8"></script></span></td><td><a href="https://doi.org/10.5194/nhess-19-661-2019" target="_blank">Testing empirical and synthetic flood damage models: the case of Italy</a> <i>(2019)</i></td></tr>
-<tr><td><span class="__dimensions_badge_embed__" data-doi="10.1111/risa.13212" data-style="large_rectangle" style="text-align:right" data-legend="hover-bottom"><script async src="https://badge.dimensions.ai/badge.js" charset="utf-8"></script></span></td><td>
-<a href="https://doi.org/10.1111/risa.13212" target="_blank">Mapping Socioeconomic Exposure for Flood Risk Assessment in Italy</a> <i>(2019)</i></td></tr>
-<tr><td><span class="__dimensions_badge_embed__" data-doi="10.1098/rsta.2017.0305" data-style="large_rectangle" style="text-align:right" data-legend="hover-bottom"><script async src="https://badge.dimensions.ai/badge.js" charset="utf-8"></script></span></td><td>
-<a href="https://doi.org/10.1098%2Frsta.2017.0305" target="_blank">Climate risk index for Italy</a> <i>(2018)</i></td></tr>
-<tr><td><span class="__dimensions_badge_embed__" data-doi="10.5194/nhess-17-1047-2017" data-style="large_rectangle" style="text-align:right" data-legend="hover-bottom"><script async src="https://badge.dimensions.ai/badge.js" charset="utf-8"></script></span></td><td>
-<a href="https://doi.org/10.5194/nhess-17-1047-2017" target="_blank">Flood loss modelling with FLF-IT: A new Flood Loss Function for Italian residential structures</a> <i>(2017)</i></td></tr>
-<tr><td>
-<span class="__dimensions_badge_embed__" data-doi="10.1007/s11069-016-2286-0" data-style="large_rectangle" style="text-align:right" data-legend="hover-bottom"><script async src="https://badge.dimensions.ai/badge.js" charset="utf-8"></script></span></td><td>
-<a href="https://doi.org/10.1007/s11069-016-2286-0" target="_blank">Improving flood damage assessment models in Italy</a> <i>(2016)</i></td></tr>
-<tr><td></td><td><a href="https://ssrn.com/abstract=2462148" target="_blank">Water Security Issue in the Caribbean Windward Islands</a> <i>(2014)</i></td>
-<tr><td><span class="__dimensions_badge_embed__" data-doi="10.2139/ssrn.2362900" data-style="large_rectangle" style="text-align:right" data-legend="hover-bottom"><script async src="https://badge.dimensions.ai/badge.js" charset="utf-8"></script></span></td><td>
-<a href="https://ssrn.com/abstract=2362900" target="_blank">Looking Forward from the Past: Assessing the Potential Flood Hazard and Damage in Polesine Region by Revisiting the 1950 Flood Event</a> <i>(2013)</i></td></tr>
-</td></tr></table>
+<aside id="panel">
+  <nav id="nav">
+    <a href="#about" class="on">About</a>
+    <a href="#tools">Tools</a>
+    <a href="#now">Now</a>
+    <a href="#journey">Journey</a>
+    <a href="#papers">Papers</a>
+  </nav>
+  <div id="scroll">
+    <section id="about"></section>
+    <section id="tools">
+      <h2>Tools & products</h2>
+      <div id="tool-list"></div>
     </section>
-    <section id='section6'><br>
-        <h3>Tools and Expertise</h3>
-<table border=0 align="center"><tr><td align="center"><img src="img/arcgis.png" width=50% style="margin:.3em;" alt="ArcMap"></td><td align="center"><img src="img/qgis.png" width=50% style="margin:.3em;" alt="Qgis"></td></tr><tr><td align="center"><img src="img/python.png" width=50% style="margin:.3em;" alt="Python"></td><td align="center"><img src="img/rstudio.png" width="50%" style="margin:.3em;" alt="Rstudio"></td></tr>
-<tr><td colspan=2 style="text-indent:10%;"><ul><li>Hazard monitoring and mapping<li>Risk assessment<li>Climate risk indicators<li>GeoData management<li>Web catalogs and analytical tools</td></tr></table>
+    <section id="now">
+      <h2>Currently working on</h2>
+      <div id="active"><p class="note">Checking GitHub…</p></div>
     </section>
-    <section id='section7'><br>
-        <h3>Flood risk concepts</h3><br>
-	    <img src="img/FloodRisk.gif" width=100%>
-    </section>
+    <section id="journey"><h2>Journey</h2><div id="journey-list"></div></section>
+    <section id="papers"><h2>Selected publications</h2><div id="pub-list"></div></section>
+    <footer>Built on open data: basemap © OpenStreetMap contributors, © CARTO. Project activity from the public GitHub API. <a id="ripple" href="#" aria-hidden="true" tabindex="-1">≈</a></footer>
+  </div>
+</aside>
+
+<div id="timeline">
+  <div class="tl-head">
+    <span>Timeline · click a bar to fly there · map dots: places and projects</span>
+    <span class="legend">
+      <span><i class="dot" style="background:var(--edu)"></i>Education</span>
+      <span><i class="dot" style="background:var(--work)"></i>Work</span>
+      <span><i class="dot" style="background:var(--proj)"></i>Projects</span>
+      <span><i class="dot" style="border:2px solid #ffd166;width:6px;height:6px"></i>Country work</span>
+    </span>
+  </div>
+  <div id="tl"></div>
 </div>
+<div id="tl-tip"></div>
+<div id="egg" role="dialog" aria-label="Flood risk concepts"><img alt="Animated explanation of flood risk concepts"><p>Flood risk concepts in a nutshell</p></div>
+
 <script>
-mapboxgl.accessToken = 'pk.eyJ1IjoibG92bHkiLCJhIjoiY21xYXprbzVyMGF1cjJxcXkzNmFndnJoOCJ9.EMKiegD8pnYtckqp0gs0dQ';
-var map = new mapboxgl.Map({
-container: 'map', // container id
-style: 'mapbox://styles/lovly/ck5cbdvgf046r1ckwyue5yhbi',
-center: [40, 30], 
-zoom: 2 
+(() => {
+const S = window.SITE;
+const NOW = new Date().getFullYear();
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ago = d => {
+  const s = (Date.now() - new Date(d)) / 1000;
+  if (s < 3600) return Math.max(1, Math.round(s / 60)) + "m ago";
+  if (s < 86400) return Math.round(s / 3600) + "h ago";
+  if (s < 86400 * 45) return Math.round(s / 86400) + "d ago";
+  if (s < 86400 * 365) return Math.round(s / 86400 / 30) + "mo ago";
+  return Math.round(s / 86400 / 365) + "y ago";
+};
+const COLORS = { edu: "#009488", work: "#ff7a1a", proj: "#c9a2ff", country: "#ffd166" };
+// dates are a year (2012) or a month ("2016-07")
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const ym = v => { const [y, m] = String(v).split("-").map(Number); return { y, m }; };
+const tStart = v => { const { y, m } = ym(v); return m ? y + (m - 1) / 12 : y; };
+const tEnd = v => { const { y, m } = ym(v); return m ? y + m / 12 : y + 1; };
+const years = j => {
+  const a = ym(j.from);
+  if (j.to == null) return (a.m ? MON[a.m - 1] + " " : "") + a.y + "–now";
+  const b = ym(j.to);
+  if (a.y === b.y) return a.m && b.m ? `${MON[a.m - 1]}–${MON[b.m - 1]} ${a.y}` : String(a.y);
+  return a.y + "–" + b.y; // long spans: years are enough
+};
+
+/* ---------- render content ---------- */
+const P = S.person;
+$("#about").innerHTML = `
+  <div class="hero">
+    <img src="${esc(P.photo)}" alt="Portrait of ${esc(P.name)}">
+    <div><h1>${esc(P.name)}</h1><div class="role">${esc(P.title)}</div><div class="note">${esc(P.location)}</div></div>
+  </div>
+  <p class="tagline">${esc(P.tagline)}</p>
+  <div class="links">
+    <a class="btn primary" href="${esc(P.cv)}" target="_blank">Curriculum Vitae ↓</a>
+    ${P.links.map(l => `<a class="btn" href="${esc(l.url)}" target="_blank" rel="me noopener">${esc(l.label)}</a>`).join("")}
+  </div>
+  <div class="skills">${P.skills.map(k => `<div class="skill"><b>${esc(k.name)}</b><span>${esc(k.text)}</span></div>`).join("")}</div>
+  <div class="stack">${P.tools.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>`;
+
+$("#tool-list").innerHTML = S.products.map(p => `
+  <div class="card" id="tool-${p.id}" data-view='${JSON.stringify(p.view)}' data-repo="${esc(p.repo || "")}">
+    <a class="open" href="${esc(p.url)}" target="_blank" rel="noopener">Open ↗</a>
+    <h3>${esc(p.name)} ${p.status === "new" ? '<span class="badge-new">new</span>' : ""}</h3>
+    <div class="sub">${esc(p.role)}</div>
+    <p>${esc(p.blurb)}</p>
+    <div class="row">
+      ${p.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}
+      ${p.docs ? `<a class="tag" href="${esc(p.docs)}" target="_blank" style="text-decoration:none">Methods ↗</a>` : ""}
+      <span class="live" data-live="${esc(p.repo || "")}"></span>
+    </div>
+  </div>`).join("");
+
+const journey = S.journey.map((j, i) => ({ ...j, i }));
+// country-scale work points to an umbrella in the panel: a project key or a journey id
+const countries = S.countries || [];
+const hasCountries = part => countries.some(c => c.part === part);
+const partEl = {}, partName = {};
+S.projects.forEach((p, i) => { if (p.key) { partEl[p.key] = "p-" + i; partName[p.key] = p.name; } });
+journey.forEach(j => { if (j.id) { partEl[j.id] ||= "j-" + j.i; partName[j.id] ||= j.org; } });
+// projects under a journey entry: pin on the map (coords), link to a tool card (tool), or plain label
+const chips = at => {
+  const list = S.projects.map((p, i) => ({ ...p, i })).filter(p => at && p.at === at);
+  if (!list.length) return "";
+  return `<div class="pchips">${list.map(p => {
+    if (!p.coords && !p.tool && p.url) // only a link: open it
+      return `<a class="pchip" id="p-${p.i}" title="${esc(p.text)}" href="${esc(p.url)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(p.name)} ↗<small>${esc(p.fund)}</small></a>`;
+    const act = p.coords ? `data-view='${JSON.stringify({ center: p.coords, zoom: 5.5 })}'`
+      : p.key && hasCountries(p.key) ? `data-part="${esc(p.key)}"`
+      : p.tool ? `data-tool="${esc(p.tool)}"` : "";
+    return `<span class="pchip${act ? "" : " static"}" id="p-${p.i}" title="${esc(p.text)}" ${act}>${esc(p.name)}<small>${esc(p.fund)}</small></span>`;
+  }).join("")}</div>`;
+};
+$("#journey-list").innerHTML = journey.slice().reverse().map(j => `
+  <div class="jitem" id="j-${j.i}" ${j.id && hasCountries(j.id) ? `data-part="${esc(j.id)}"` : ""} data-view='${JSON.stringify({ center: j.coords, zoom: 10.5, pitch: 45, bearing: -10 })}'>
+    <div class="rail"><i class="dot" style="background:${COLORS[j.kind]}"></i></div>
+    <div>
+      <div class="when">${years(j)} · ${esc(j.place)}</div>
+      <h3>${esc(j.title)}</h3>
+      <div class="org">${esc(j.org)}</div>
+      <p>${esc(j.text)} ${j.link ? `<a href="${esc(j.link.url)}" target="_blank">${esc(j.link.label)} ↗</a>` : ""}</p>
+      ${chips(j.id)}
+    </div>
+  </div>`).join("");
+
+$("#pub-list").innerHTML = S.publications.map(p => `
+  <div class="pub"><span class="y">${p.year}</span><div><a href="${esc(p.url)}" target="_blank">${esc(p.title)}</a><div class="v">${esc(p.venue)}</div></div></div>`).join("");
+
+/* ---------- map ---------- */
+const map = new maplibregl.Map({
+  container: "map",
+  style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+  center: [25, 25], zoom: 1.9, attributionControl: { compact: true },
 });
-var chapters = {
-    'welcome': {
-        bearing: 0,
-        center: [40, 30],
-        zoom: 2,
-        speed: 1,
-        pitch: 0
-    },
-    'section1': {
-        bearing: -13.16,
-        center: [12.34,45.45],
-        zoom: 11.7,
-        bearing: -12.5,
-        speed: 2,
-        pitch: 50
-    },
-    'section2': {
-        bearing: 0,
-        center: [149.107,-35.3],
-        zoom: 12,
-        speed: 1.5,
-        pitch: 32
-    },
-    'section3': {
-        bearing: 0.80,
-        center: [-77.043, 38.899],
-        zoom: 10,
-        speed: 2,
-        pitch: 60.00
-    },
-    'section4': {
-        bearing: 0,
-        center: [12.253,45.474],
-        zoom: 10,
-        speed: 2,
-        pitch: 40
-    },
-    'section5': {
-        bearing: 0,
-        center: [40, 30],
-        zoom: 2,
-        speed: 2,
-        pitch: 0
-    },
-    'section6': {
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+// keep the map's focus point in the visible area, not under the panel and timeline
+const pad = () => matchMedia("(max-width:860px)").matches
+  ? { left: 0, bottom: 0, top: 0, right: 0 }
+  : { left: $("#panel").offsetWidth + 16, bottom: $("#timeline").offsetHeight + 16, top: 0, right: 0 };
+map.setPadding(pad());
+addEventListener("resize", () => map.setPadding(pad()));
 
-    },
-    'section7': {
+const fc = features => ({ type: "FeatureCollection", features });
+const pt = (coords, props) => ({ type: "Feature", geometry: { type: "Point", coordinates: coords }, properties: props });
 
-    },
-};
-// On every scroll event, check which element is on screen
-window.onscroll = function() {
-    var chapterNames = Object.keys(chapters);
-    for (var i = 0; i < chapterNames.length; i++) {
-        var chapterName = chapterNames[i];
-        if (isElementOnScreen(chapterName)) {
-            setActiveChapter(chapterName);
-            break;
-        }
-    }
-};
-var activeChapterName = 'baker';
-function setActiveChapter(chapterName) {
-    if (chapterName === activeChapterName) return;
-    map.flyTo(chapters[chapterName]);
-    document.getElementById(chapterName).setAttribute('class', 'active');
-    document.getElementById(activeChapterName).setAttribute('class', '');
-    activeChapterName = chapterName;
+map.on("style.load", () => {
+  try { map.setProjection({ type: "globe" }); } catch (e) {}
+
+  map.addSource("journey", { type: "geojson", data: fc(journey.map(j => pt(j.coords, { id: "j-" + j.i, kind: j.kind, name: j.org, sub: j.title, when: years(j), color: COLORS[j.kind] }))) });
+  map.addSource("path", { type: "geojson", data: { type: "Feature", geometry: { type: "LineString", coordinates: journey.map(j => j.coords) } } });
+  map.addSource("projects", { type: "geojson", data: fc(S.projects.map((p, i) => [p, i]).filter(([p]) => p.coords).map(([p, i]) => pt(p.coords, { id: "p-" + i, kind: "proj", name: p.name, sub: p.text, when: p.fund, color: COLORS.proj }))) });
+
+  map.addSource("countries", { type: "geojson", data: fc(countries.map(c => pt(c.coords, { name: c.name, label: c.label, url: c.url || "", part: c.part, target: partEl[c.part] || "" }))) });
+  map.addLayer({ id: "countries", type: "circle", source: "countries", paint: {
+    "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 4, 6, 7],
+    "circle-color": COLORS.country, "circle-opacity": 0.12,
+    "circle-stroke-color": COLORS.country, "circle-stroke-width": 1.6, "circle-stroke-opacity": 0.75 } });
+  map.addLayer({ id: "country-labels", type: "symbol", source: "countries", minzoom: 3.2,
+    layout: { "text-field": ["get", "name"], "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top", "text-font": ["Open Sans Regular"] },
+    paint: { "text-color": "#ffe3a3", "text-halo-color": "#0b0f14", "text-halo-width": 1.4 } });
+  map.on("mouseenter", "countries", () => map.getCanvas().style.cursor = "pointer");
+  map.on("mouseleave", "countries", () => map.getCanvas().style.cursor = "");
+  map.on("click", "countries", e => {
+    const f = e.features[0].properties;
+    new maplibregl.Popup({ offset: 10, maxWidth: "260px" }).setLngLat(e.lngLat)
+      .setHTML(`<div class="k" style="color:${COLORS.country}">${esc(f.label)}</div><b>${esc(f.name)}</b>
+        <div style="color:#9aa">Part of ${esc(partName[f.part] || f.part)}</div>
+        ${f.url ? `<a href="${esc(f.url)}" target="_blank" style="color:${COLORS.country}">Report ↗</a>` : ""}`).addTo(map);
+    if (f.target) focusItem(f.target, false);
+  });
+
+  map.addLayer({ id: "path", type: "line", source: "path", paint: { "line-color": "#ff7a1a", "line-width": 1.4, "line-opacity": .55, "line-dasharray": [2, 2] } });
+  for (const src of ["projects", "journey"]) {
+    map.addLayer({ id: src + "-halo", type: "circle", source: src, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 9, 10, 22], "circle-color": ["get", "color"], "circle-opacity": .18, "circle-blur": .6 } });
+    map.addLayer({ id: src, type: "circle", source: src, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 3.5, 10, 8], "circle-color": ["get", "color"], "circle-stroke-color": "#0b0f14", "circle-stroke-width": 1.5 } });
+    map.on("mouseenter", src, () => map.getCanvas().style.cursor = "pointer");
+    map.on("mouseleave", src, () => map.getCanvas().style.cursor = "");
+    map.on("click", src, e => {
+      const f = e.features[0].properties;
+      new maplibregl.Popup({ offset: 10, maxWidth: "260px" }).setLngLat(e.lngLat)
+        .setHTML(`<div class="k" style="color:${f.color}">${esc(f.when)}</div><b>${esc(f.name)}</b><div style="color:#9aa">${esc(f.sub)}</div>`).addTo(map);
+      focusItem(f.id, false);
+    });
+  }
+  map.addLayer({ id: "labels", type: "symbol", source: "journey", minzoom: 3,
+    layout: { "text-field": ["get", "name"], "text-size": 12, "text-offset": [0, 1.3], "text-anchor": "top", "text-font": ["Open Sans Regular"] },
+    paint: { "text-color": "#dfe6ee", "text-halo-color": "#0b0f14", "text-halo-width": 1.5 } });
+
+  // slow spin on the intro, stops at first interaction
+  let spinning = true;
+  const spin = () => { if (!spinning || map.getZoom() > 2.5) return; const c = map.getCenter(); c.lng += 6; map.easeTo({ center: c, duration: 1500, easing: t => t }); };
+  map.on("moveend", spin);
+  ["mousedown", "wheel", "touchstart"].forEach(ev => map.getCanvasContainer().addEventListener(ev, () => spinning = false, { once: true }));
+  window.__stopSpin = () => { spinning = false; };
+  spin();
+});
+
+let lastView = "";
+function fly(view) {
+  if (!view) return;
+  const key = JSON.stringify(view);
+  if (key === lastView) return;
+  lastView = key;
+  window.__stopSpin && window.__stopSpin();
+  map.flyTo({ pitch: 0, bearing: 0, ...view, speed: 1.1, curve: 1.5, essential: true });
 }
-function isElementOnScreen(id) {
-    var element = document.getElementById(id);
-    var bounds = element.getBoundingClientRect();
-    return bounds.top < window.innerHeight && bounds.bottom > 0;
+
+/* ---------- link panel, map and timeline ---------- */
+const scroller = $("#scroll");
+function focusItem(id, doFly = true) {
+  document.querySelectorAll(".focus").forEach(n => n.classList.remove("focus"));
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.add("focus");
+  document.querySelectorAll(`[data-target="${id}"]`).forEach(n => n.classList.add("focus"));
+  if (!el.classList.contains("pchip")) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  else el.closest(".jitem").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  showPart(el.dataset.part || null, doFly && !el.dataset.view);
+  if (doFly && el.dataset.view) fly(JSON.parse(el.dataset.view));
 }
+
+// light up the countries of one umbrella; optionally frame them
+function showPart(part, frame) {
+  if (map.getLayer("countries")) {
+    const on = part ? ["==", ["get", "part"], part] : false;
+    map.setPaintProperty("countries", "circle-opacity", part ? ["case", on, 0.9, 0.06] : 0.12);
+    map.setPaintProperty("countries", "circle-stroke-opacity", part ? ["case", on, 1, 0.25] : 0.75);
+  }
+  if (!part || !frame) return;
+  const pts = countries.filter(c => c.part === part).map(c => c.coords);
+  const lons = pts.map(p => p[0]), lats = pts.map(p => p[1]);
+  if (Math.max(...lons) - Math.min(...lons) > 150) fly({ center: [30, 12], zoom: 1.7 }); // spread worldwide
+  else { lastView = ""; window.__stopSpin && window.__stopSpin();
+    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 80, maxZoom: 5.5 }); }
+}
+
+// the camera moves only when an item is clicked
+document.querySelectorAll("[data-view]").forEach(el => {
+  el.addEventListener("click", e => {
+    if (e.target.closest("a")) return;
+    e.stopPropagation(); // a project chip sits inside a journey item
+    focusItem(el.id);
+  });
+});
+// an umbrella project with country work lights those countries up
+document.querySelectorAll(".pchip[data-part]").forEach(el => el.addEventListener("click", e => {
+  e.stopPropagation();
+  focusItem(el.id);
+}));
+// a project that is one of the tools jumps to its card
+document.querySelectorAll("[data-tool]").forEach(el => el.addEventListener("click", e => {
+  e.stopPropagation();
+  focusItem("tool-" + el.dataset.tool);
+}));
+
+// "About" in the nav brings back the whole globe
+$('#nav a[href="#about"]').addEventListener("click", () => fly({ center: [25, 25], zoom: 1.9 }));
+
+// nav highlight
+const navLinks = [...document.querySelectorAll("#nav a")];
+const navIo = new IntersectionObserver(entries => {
+  for (const en of entries) if (en.isIntersecting) navLinks.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id));
+}, { root: matchMedia("(max-width:860px)").matches ? null : scroller, rootMargin: "-10% 0px -80% 0px" });
+document.querySelectorAll("#scroll > section").forEach(s => navIo.observe(s));
+
+/* ---------- timeline ---------- */
+const span = j => [tStart(j.from), j.to == null ? NOW + 1 : tEnd(j.to)];
+const Y0 = Math.floor(Math.min(...journey.map(j => span(j)[0])));
+const Y1 = Math.ceil(Math.max(NOW + 1, ...journey.map(j => span(j)[1])));
+const x = y => ((y - Y0) / (Y1 - Y0)) * 100;
+const tl = $("#tl"), tip = $("#tl-tip");
+const rows = { edu: [], work: [] };
+// first pass: stack overlapping bars within each lane;
+// an entry "within" another goes on its parent's row, drawn on top of it
+const placed = {};
+const bars = journey.filter(j => !j.within).map(j => {
+  const [a, b] = span(j);
+  let sub = 0; while ((rows[j.kind][sub] || []).some(([s, e]) => a < e && b > s)) sub++;
+  (rows[j.kind][sub] ||= []).push([a, b]);
+  if (j.id) placed[j.id] = sub;
+  return { j, a, b, sub };
+});
+for (const j of journey.filter(j => j.within)) {
+  const [a, b] = span(j);
+  bars.push({ j, a, b, sub: placed[j.within] ?? 0, inner: true });
+}
+// second pass: education rows on top, work rows below, axis underneath
+const ROW = 12;
+const laneTop = { edu: 0, work: rows.edu.length * ROW + 6 };
+tl.style.height = laneTop.work + rows.work.length * ROW + 18 + "px";
+let html = "";
+for (const { j, a, b, sub, inner } of bars) {
+  html += `<div class="tl-bar${inner ? " inner" : ""}" data-target="j-${j.i}" data-tip="${esc(years(j) + " · " + j.title + " · " + j.org)}"
+    style="left:${x(a)}%;width:calc(${x(b) - x(a)}% - 3px);top:${laneTop[j.kind] + sub * ROW}px;height:${ROW - 2}px;background:${COLORS[j.kind]}"></div>`;
+}
+let axis = '<div class="tl-axis">';
+for (let y = Y0; y < Y1; y += 2) axis += `<span style="left:${x(y)}%">${y}</span>`;
+tl.innerHTML = html + axis + "</div>";
+map.setPadding(pad()); // the timeline height is known only now
+tl.querySelectorAll(".tl-bar").forEach(b => {
+  b.addEventListener("click", () => focusItem(b.dataset.target));
+  b.addEventListener("mousemove", e => { tip.style.display = "block"; tip.textContent = b.dataset.tip; tip.style.left = Math.min(e.clientX + 12, innerWidth - 300) + "px"; tip.style.top = (e.clientY - 36) + "px"; });
+  b.addEventListener("mouseleave", () => tip.style.display = "none");
+});
+
+/* ---------- live GitHub data ---------- */
+async function gh(path) {
+  const key = "gh:" + path, hit = sessionStorage.getItem(key);
+  if (hit) { const { t, d } = JSON.parse(hit); if (Date.now() - t < 30 * 60e3) return d; }
+  const r = await fetch("https://api.github.com/" + path, { headers: { Accept: "application/vnd.github+json" } });
+  if (!r.ok) throw new Error(r.status);
+  const d = await r.json();
+  sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d }));
+  return d;
+}
+
+const repos = [...new Set(S.products.map(p => p.repo).filter(Boolean))];
+Promise.allSettled(repos.map(r => gh("repos/" + r))).then(res => {
+  const info = {};
+  res.forEach((r, i) => { if (r.status === "fulfilled") info[repos[i]] = r.value; });
+  document.querySelectorAll("[data-live]").forEach(el => {
+    const d = info[el.dataset.live]; if (!d) return;
+    el.innerHTML = `${d.stargazers_count ? `<span>★ ${d.stargazers_count}</span>` : ""}<span title="${esc(d.pushed_at)}">updated ${ago(d.pushed_at)}</span>`;
+  });
+  // "Active now": products whose repo moved in the last 90 days
+  const active = S.products.filter(p => info[p.repo] && Date.now() - new Date(info[p.repo].pushed_at) < 90 * 864e5)
+    .sort((a, b) => new Date(info[b.repo].pushed_at) - new Date(info[a.repo].pushed_at));
+  $("#active").innerHTML = active.length
+    ? active.map(p => `
+      <div class="card" style="padding:12px 14px" onclick="document.getElementById('tool-${p.id}').click()">
+        <h3 style="font-size:15px"><i class="dot pulse"></i>${esc(p.name)}<span class="note" style="margin-left:auto;font-family:Inter;font-weight:400">${ago(info[p.repo].pushed_at)}</span></h3>
+      </div>`).join("")
+    : `<p class="note">Nothing pushed in the last 90 days. <a href="https://github.com/${esc(S.github.user)}" target="_blank">See GitHub ↗</a></p>`;
+});
+
+/* ---------- easter egg: the old flood-risk animation ----------
+   Opens with three quick clicks on the portrait, typing "flood", or the ≈ in the footer. */
+const egg = $("#egg");
+const openEgg = () => { const im = $("img", egg); if (!im.src) im.src = "img/FloodRisk.gif"; egg.classList.add("on"); };
+egg.addEventListener("click", () => egg.classList.remove("on"));
+addEventListener("keydown", e => { if (e.key === "Escape") egg.classList.remove("on"); });
+$("#ripple").addEventListener("click", e => { e.preventDefault(); openEgg(); });
+let clicks = [];
+$(".hero img").addEventListener("click", () => {
+  const t = Date.now(); clicks = clicks.filter(c => t - c < 800).concat(t);
+  if (clicks.length >= 3) { clicks = []; openEgg(); }
+});
+let typed = "";
+addEventListener("keydown", e => {
+  if (e.key.length !== 1 || e.target.closest("input, textarea")) return;
+  typed = (typed + e.key.toLowerCase()).slice(-5);
+  if (typed === "flood") openEgg();
+});
+})();
 </script>
 </body>
 </html>
