@@ -154,9 +154,9 @@ footer { padding: 26px; color: var(--muted); font-size: 12px; }
 
 /* mobile: map on top, panel below */
 @media (max-width: 860px) {
-  #map { position: sticky; top: 0; height: 42vh; inset: auto; }
+  #map { position: relative; height: 42vh; inset: auto; }
   #panel { position: relative; inset: auto; width: auto; margin: -16px 0 0; border-radius: 20px 20px 0 0; height: auto; overflow: visible; }
-  #nav { position: sticky; top: 42vh; background: #0d1219; z-index: 3; }
+  #nav { position: sticky; top: 0; background: #0d1219; z-index: 3; border-radius: 20px 20px 0 0; }
   #scroll { overflow: visible; }
   #timeline { display: none; }
   body { overflow-y: auto; }
@@ -366,11 +366,15 @@ map.on("style.load", () => {
 });
 
 let lastView = "";
+// on phones the map scrolls away with the page: bring it back when it moves
+const mobile = () => matchMedia("(max-width: 860px)").matches;
+const revealMap = () => { if (mobile() && scrollY > 0) scrollTo({ top: 0, behavior: "smooth" }); };
 function fly(view) {
   if (!view) return;
   const key = JSON.stringify(view);
   if (key === lastView) return;
   lastView = key;
+  revealMap();
   window.__stopSpin && window.__stopSpin();
   map.flyTo({ pitch: 0, bearing: 0, ...view, speed: 1.1, curve: 1.5, essential: true });
 }
@@ -383,7 +387,9 @@ function focusItem(id, doFly = true) {
   if (!el) return;
   el.classList.add("focus");
   document.querySelectorAll(`[data-target="${id}"]`).forEach(n => n.classList.add("focus"));
-  if (!el.classList.contains("pchip")) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  const movesMap = doFly && (el.dataset.view || el.dataset.part);
+  if (mobile() && movesMap) {} // the map is at the top: revealMap() scrolls there
+  else if (!el.classList.contains("pchip")) el.scrollIntoView({ behavior: "smooth", block: "center" });
   else el.closest(".jitem").scrollIntoView({ behavior: "smooth", block: "nearest" });
   showPart(el.dataset.part || null, doFly && !el.dataset.view);
   if (doFly && el.dataset.view) fly(JSON.parse(el.dataset.view));
@@ -400,7 +406,7 @@ function showPart(part, frame) {
   const pts = countries.filter(c => c.part === part).map(c => c.coords);
   const lons = pts.map(p => p[0]), lats = pts.map(p => p[1]);
   if (Math.max(...lons) - Math.min(...lons) > 150) fly({ center: [30, 12], zoom: 1.7 }); // spread worldwide
-  else { lastView = ""; window.__stopSpin && window.__stopSpin();
+  else { lastView = ""; revealMap(); window.__stopSpin && window.__stopSpin();
     map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 80, maxZoom: 5.5 }); }
 }
 
